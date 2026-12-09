@@ -1,0 +1,61 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: foodshop_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: rproduct_db
+      TZ: Asia/Bangkok
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3308:3306"
+    volumes:
+      - foodshop_db_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - foodshop_net
+
+  backend:
+    build: ./backend
+    container_name: foodshop_backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: rproduct_db
+      JWT_SECRET: super_secret_foodshop_2026
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - foodshop_net
+
+  frontend:
+    build: ./frontend
+    container_name: foodshop_frontend
+    restart: always
+    ports:
+      - "8080:5173"
+    environment:
+      VITE_API_URL: http://localhost:5000/api
+    depends_on:
+      - backend
+    networks:
+      - foodshop_net
+
+volumes:
+  foodshop_db_data:
+
+networks:
+  foodshop_net:
+    driver: bridge
