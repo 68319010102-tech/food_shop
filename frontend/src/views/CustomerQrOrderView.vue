@@ -1,11 +1,17 @@
 <template>
   <div class="bg-light min-vh-100 pb-5">
-    <!-- กรณี QR Code หมดอายุหรือปิดบิลไปแล้ว -->
+    <!-- ปุ่มสลับภาษามุมขวาบน กรณีหน้าหมดอายุ -->
     <div v-if="isExpired" class="container py-5 text-center" style="max-width: 500px;">
+      <div class="mb-3 text-end">
+        <div class="btn-group btn-group-sm">
+          <button @click="lang.setLang('th')" class="btn fw-bold" :class="lang.current === 'th' ? 'btn-danger' : 'btn-outline-secondary'">ไทย</button>
+          <button @click="lang.setLang('en')" class="btn fw-bold" :class="lang.current === 'en' ? 'btn-danger' : 'btn-outline-secondary'">EN</button>
+        </div>
+      </div>
       <div class="card shadow border-0 p-4">
         <i class="bi bi-x-circle-fill text-danger" style="font-size: 4rem;"></i>
-        <h4 class="fw-bold mt-3">QR Code นี้หมดอายุแล้ว</h4>
-        <p class="text-muted">โต๊ะนี้ได้ทำการปิดบิลเรียบร้อยแล้ว หรือยังไม่ได้เปิดรอบสั่งอาหารใหม่ กรุณาติดต่อพนักงานเพื่อขอ QR Code ใบใหม่ครับ</p>
+        <h4 class="fw-bold mt-3">{{ lang.t.qrExpiredTitle }}</h4>
+        <p class="text-muted">{{ lang.t.qrExpiredDesc }}</p>
       </div>
     </div>
 
@@ -13,27 +19,36 @@
     <template v-else-if="tableInfo">
       <div class="bg-danger text-white p-3 sticky-top shadow-sm d-flex justify-content-between align-items-center">
         <div>
-          <h5 class="mb-0 fw-bold"><i class="bi bi-shop"></i> อร่อยสั่งได้</h5>
-          <small>{{ tableInfo.table_name }} | บิล: <strong>{{ sessionCode }}</strong></small>
+          <h5 class="mb-0 fw-bold"><i class="bi bi-shop"></i> {{ lang.t.shopName }}</h5>
+          <small>{{ tableInfo.table_name }} | {{ lang.t.billLabel }}: <strong>{{ sessionCode }}</strong></small>
         </div>
-        <button @click="showMyOrders = !showMyOrders" class="btn btn-sm btn-light text-danger fw-bold">
-          <i class="bi bi-receipt"></i> รายการที่สั่ง ({{ activeOrders.length }})
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <!-- ปุ่มเปลี่ยนภาษา TH / EN บนมือถือลูกค้า -->
+          <div class="btn-group btn-group-sm">
+            <button @click="lang.setLang('th')" class="btn fw-bold"
+                    :class="lang.current === 'th' ? 'btn-warning text-dark' : 'btn-outline-light'">TH</button>
+            <button @click="lang.setLang('en')" class="btn fw-bold"
+                    :class="lang.current === 'en' ? 'btn-warning text-dark' : 'btn-outline-light'">EN</button>
+          </div>
+          <button @click="showMyOrders = !showMyOrders" class="btn btn-sm btn-light text-danger fw-bold">
+            <i class="bi bi-receipt"></i> {{ lang.t.myOrdersBtn }} ({{ activeOrders.length }})
+          </button>
+        </div>
       </div>
 
       <div class="container py-3" style="max-width: 650px;">
         <div v-if="showMyOrders" class="card shadow-sm border-0 mb-3">
           <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between">
-            <span>รายการอาหารรอบบิล {{ sessionCode }}</span>
+            <span>{{ lang.t.tableBillTitle }} {{ sessionCode }}</span>
             <button @click="showMyOrders = false" class="btn-close btn-close-white btn-sm"></button>
           </div>
           <div class="card-body">
-            <div v-if="activeOrders.length === 0" class="text-muted text-center py-2">ยังไม่มีรายการที่สั่ง</div>
+            <div v-if="activeOrders.length === 0" class="text-muted text-center py-2">{{ lang.t.noOrderedItems }}</div>
             <div v-else>
               <div v-for="o in activeOrders" :key="o.id" class="border-bottom pb-2 mb-2">
                 <div class="d-flex justify-content-between small text-muted">
-                  <span>ออเดอร์ #{{ o.order_number }}</span>
-                  <span class="badge bg-info text-dark">{{ o.status }}</span>
+                  <span>{{ lang.t.orderNo }} #{{ o.order_number }}</span>
+                  <span class="badge bg-info text-dark">{{ lang.t['status_' + o.status] || o.status }}</span>
                 </div>
                 <div v-for="item in o.items" :key="item.id" class="d-flex justify-content-between">
                   <span>{{ item.product_name }} x{{ item.quantity }}</span>
@@ -41,11 +56,11 @@
                 </div>
               </div>
               <div class="d-flex justify-content-between fw-bold fs-5 text-danger my-2">
-                <span>ยอดรวมทั้งหมด:</span>
+                <span>{{ lang.t.totalAmount }}</span>
                 <span>฿{{ totalUnpaid.toFixed(2) }}</span>
               </div>
               <button @click="callBill" class="btn btn-warning w-100 fw-bold">
-                <i class="bi bi-bell-fill"></i> เรียกพนักงานเช็กบิล
+                <i class="bi bi-bell-fill"></i> {{ lang.t.callBillBtn }}
               </button>
             </div>
           </div>
@@ -55,17 +70,17 @@
           <div class="col-12" v-for="p in products" :key="p.id">
             <div class="card border-0 shadow-sm">
               <div class="card-body d-flex gap-3 align-items-center p-2">
-                <img :src="p.image_url" class="rounded" style="width: 85px; height: 85px; object-fit: cover;" />
-                <div class="flex-grow-1">
-                  <h6 class="fw-bold mb-1">{{ p.name }}</h6>
-                  <p class="small text-muted mb-1 text-truncate" style="max-width: 220px;">{{ p.description }}</p>
+                <img :src="p.image_url" class="rounded flex-shrink-0" style="width: 85px; height: 85px; object-fit: cover;" />
+                <div class="flex-grow-1 overflow-hidden">
+                  <h6 class="fw-bold mb-1 text-truncate">{{ p.name }}</h6>
+                  <p class="small text-muted mb-1 text-truncate">{{ p.description }}</p>
                   <div class="fw-bold text-danger">฿{{ Number(p.price).toFixed(2) }}</div>
                 </div>
-                <div>
-                  <button v-if="p.is_available" @click="cart.addItem(p)" class="btn btn-danger btn-sm rounded-pill px-3">
-                    + เพิ่ม
+                <div class="flex-shrink-0">
+                  <button v-if="p.is_available" @click="cart.addItem(p)" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold">
+                    {{ lang.t.addBtn }}
                   </button>
-                  <span v-else class="badge bg-secondary">หมด</span>
+                  <span v-else class="badge bg-secondary">{{ lang.t.soldOut }}</span>
                 </div>
               </div>
             </div>
@@ -76,17 +91,17 @@
       <div v-if="cart.totalItems > 0" class="fixed-bottom bg-white border-top shadow-lg p-3">
         <div class="container" style="max-width: 650px;">
           <div class="mb-2">
-            <input v-model="note" type="text" class="form-control form-control-sm" placeholder="หมายเหตุถึงครัว (เช่น ไม่เผ็ด, ไม่ใส่ผัก)" />
+            <input v-model="note" type="text" class="form-control form-control-sm" :placeholder="lang.t.notePlaceholder" />
           </div>
           <div class="d-flex justify-content-between align-items-center">
             <div>
-              <span class="badge bg-danger me-2">{{ cart.totalItems }} รายการ</span>
+              <span class="badge bg-danger me-2">{{ cart.totalItems }} {{ lang.t.itemsCount }}</span>
               <span class="fw-bold fs-5">฿{{ cart.totalPrice.toFixed(2) }}</span>
             </div>
             <div class="d-flex gap-2">
-              <button @click="cart.clearCart()" class="btn btn-outline-secondary btn-sm">ล้าง</button>
+              <button @click="cart.clearCart()" class="btn btn-outline-secondary btn-sm">{{ lang.t.clearBtn }}</button>
               <button @click="submitOrder" class="btn btn-success fw-bold px-4">
-                <i class="bi bi-send"></i> สั่งอาหารเข้าครัว
+                <i class="bi bi-send"></i> {{ lang.t.sendOrderBtn }}
               </button>
             </div>
           </div>
@@ -101,10 +116,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
 import { useCartStore } from '../stores/cart.store'
+import { useLangStore } from '../stores/lang.store'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_URL = import.meta.env.VITE_API_URL || `http://localhost:5000/api`
 const route = useRoute()
 const cart = useCartStore()
+const lang = useLangStore()
 
 const sessionCode = route.params.sessionCode
 const tableInfo = ref(null)
@@ -139,19 +156,19 @@ const submitOrder = async () => {
       order_source: 'qr_table',
       note: note.value
     })
-    alert('ส่งรายการอาหารเข้าครัวเรียบร้อยแล้ว!')
+    alert(lang.t.orderSentSuccess)
     cart.clearCart()
     note.value = ''
     loadData()
   } catch (err) {
-    alert(err.response?.data?.message || 'QR Code นี้หมดอายุแล้ว')
+    alert(err.response?.data?.message || lang.t.qrExpiredTitle)
     isExpired.value = true
   }
 }
 
 const callBill = async () => {
   await axios.post(`${API_URL}/tables/session/${sessionCode}/call-bill`)
-  alert('แจ้งพนักงานเรียบร้อย กรุณารอสักครู่ครับ')
+  alert(lang.t.callBillSuccess)
 }
 
 onMounted(loadData)

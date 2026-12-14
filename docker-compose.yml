@@ -45,7 +45,7 @@ services:
     container_name: foodshop_frontend
     restart: always
     ports:
-      - "8080:5173"
+      - "80:5173"
     environment:
       VITE_API_URL: http://localhost:5000/api
     depends_on:

@@ -153,7 +153,7 @@ import axios from 'axios'
 import { useCartStore } from '../stores/cart.store'
 import { useAuthStore } from '../stores/auth.store'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_URL = import.meta.env.VITE_API_URL || `http://localhost:5000/api`
 const cart = useCartStore()
 const auth = useAuthStore()
 

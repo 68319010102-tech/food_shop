@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_URL = import.meta.env.VITE_API_URL || `http://localhost:5000/api`
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -20,6 +20,9 @@ export const useAuthStore = defineStore('auth', {
       this.user = res.data.user
       localStorage.setItem('token', this.token)
       localStorage.setItem('user', JSON.stringify(this.user))
+    },
+    async register(username, password, full_name) {
+      await axios.post(`${API_URL}/auth/register`, { username, password, full_name })
     },
     logout() {
       this.token = null

@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import { useAppStore } from '../stores/app'
@@ -12,7 +12,7 @@ const loading = ref(false)
 
 const store = useAppStore()
 const router = useRouter()
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_URL = import.meta.env.VITE_API_URL || `http://localhost:5000/api`
 
 onMounted(async () => {
   const res = await axios.get(`${API_URL}/menu`)
